@@ -1,0 +1,15 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+hex = "0.4.3"
+libc = "0.2.180"
+libloading = "0.8.9"
+memmap2 = "0.9.9"
+object = "0.38.1"
+samply-symbols = "0.24.1"
+tokio = { version = "1.49.0", features = ["full"] }
