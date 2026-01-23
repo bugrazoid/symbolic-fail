@@ -34,11 +34,35 @@ async fn main() {
     let symbol_manager = SymbolManager::new(Path::new(LIB_NAME));
     let symbol_map = symbol_manager.load_symbol_map(library_info).await;
 
-    decode(
-        (lib_fn_ptr as usize - lib_addr).try_into().unwrap(),
-        symbol_map,
-    )
-    .await;
+    let rva = (lib_fn_ptr as usize - lib_addr).try_into().unwrap();
+    decode(rva, symbol_map).await;
+
+    println!("=== wholesym ===");
+
+    let config = wholesym::SymbolManagerConfig::new().extra_symbols_directory(".");
+    let symbol_manager = wholesym::SymbolManager::with_config(config);
+
+    let symbol_map = symbol_manager
+        .load_symbol_map(LIB_NAME, build_id)
+        .await
+        .unwrap();
+    println!("Looking up {rva:x} in {LIB_NAME}. Results:");
+    if let Some(address_info) = symbol_map.lookup(LookupAddress::Relative(rva)).await {
+        println!(
+            "Symbol: {:#x} {}",
+            address_info.symbol.address, address_info.symbol.name
+        );
+        if let Some(frames) = address_info.frames {
+            for (i, frame) in frames.into_iter().enumerate() {
+                let function = frame.function.unwrap();
+                let file = frame.file_path.unwrap().display_path();
+                let line = frame.line_number.unwrap();
+                println!("  #{i:02} {function} at {file}:{line}");
+            }
+        }
+    } else {
+        println!("No symbol for {rva:x} was found.");
+    }
 }
 
 fn get_module_base_address(addr: *const libc::c_void) -> Option<(usize, &'static str)> {
